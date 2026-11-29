@@ -44,7 +44,7 @@ body:has(input:focus) #dock{display:none!important}
 <div class="topbar">
   <div style="display:flex;gap:8px;align-items:center">
     <strong class="gold" style="cursor:pointer" onclick="goHome()">U(Ai) SEARCH</strong>
-    <a class="pill" href="https://github.io" target="_blank" rel="noopener">✦ Open IZORAi</a>
+    <span style="font-weight:700;color:#1D4ED8">ZorMelo Research & Web</span>
   </div>
   <div style="display:flex;gap:6px;align-items:center">
     <button class="pill" onclick="teachZAi()">+ Teach ZAi</button>
@@ -91,7 +91,7 @@ body:has(input:focus) #dock{display:none!important}
   <div id="stats-line" style="display:none;text-align:left;font-size:.76rem;color:var(--mut);margin-bottom:12px"></div>
   <div id="results-area" style="width:100%"></div>
 </div>
-<div id="dock"><span style="color:var(--gold);font-weight:800">⠿</span><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="goHome()">Home</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="document.getElementById('q').focus()">🔍</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="teachZAi()">+Fact</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button></div>
+
 <script>
 const DOMAINS=["All Sciences","Artificial Intelligence","Medicine & Health","Agriculture","Energy & Solar","Law & Policy","Money & Trade","Cyber Security","Space","Weather","Ghana & Volta"];
 const BASE_KB=[
@@ -222,7 +222,7 @@ async function doSearch(){
   const ms=Math.round(performance.now()-t0);document.getElementById("gate-pill").textContent=`9 DBs • ${ms}ms`;
   list.push;
   list.push;
-  allItems=list;renderResults(raw,ms);
+  const cached = list.length <= 2 ? loadRingCache(raw) : null; allItems = dedupeAndRank(cached || list, raw); if (allItems.length > 2) saveRingCache(raw, allItems); renderResults(raw, ms);
 }
 function filterTab(t,el){activeTab=t;document.querySelectorAll(".gtab").forEach(b=>b.classList.remove("active"));el.classList.add("active");renderResults(document.getElementById("q").value.trim(),0)}
 
@@ -235,6 +235,18 @@ function speakDossier() {
   u.rate = 0.98;
   window.speechSynthesis.speak(u);
 }
+
+function shareDossier() {
+  const el = document.getElementById("dossier-card");
+  if (!el) return;
+  const txt = el.innerText.replace(/🔊 Listen|📋 Copy|↗️ Share/g, "").trim();
+  if (navigator.share) {
+    navigator.share({ title: "ZorMelo Search Dossier", text: txt, url: location.href }).catch(()=>{});
+  } else {
+    copyDossier();
+  }
+}
+
 function copyDossier() {
   const el = document.getElementById("dossier-card");
   if (!el) return;
@@ -262,7 +274,7 @@ function buildStructuredDossier(raw, items) {
   const invTxt = d.inv || (invMatch ? invMatch : "Documented in primary historical & scholarly records");
   const yrTxt = d.yr || (yrMatch ? yrMatch : "Historical / Modern Era");
   const impTxt = d.imp || ("Advances scientific understanding, practical innovation, and global knowledge in " + raw + ".");
-  return `<div id="dossier-card" class="answer-box" style="border-left:4px solid var(--gold)"><div style="display:flex;gap:6px;float:right"><button class="pill" onclick="speakDossier()">🔊 Listen</button><button class="pill" onclick="copyDossier()">📋 Copy</button></div>
+  return `<div id="dossier-card" class="answer-box" style="border-left:4px solid var(--gold)"><div style="display:flex;gap:6px;float:right"><button class="pill" onclick="speakDossier()">🔊 Listen</button><button class="pill" onclick="copyDossier()">📋 Copy</button><button class="pill" onclick="shareDossier()">↗️ Share</button></div>
     <div class="g-cite">📘 ZORMELO 8-POINT STRUCTURED KNOWLEDGE DOSSIER • ${raw.toUpperCase()}</div>
     <div style="font-size:1.25rem;font-weight:800;color:var(--gl);margin:4px 0 10px">${d.title || (wikiHit && wikiHit.title) || raw}</div>
     <div class="g-snip" style="display:grid;gap:7px">
@@ -278,6 +290,38 @@ function buildStructuredDossier(raw, items) {
   </div>`;
 }
 
+
+function saveRingCache(q, items) {
+  try {
+    const k = "ZM_RING_CACHE";
+    const c = JSON.parse(localStorage.getItem(k) || "{}");
+    c[q.toLowerCase()] = { ts: Date.now(), items: items.slice(0, 12) };
+    const keys = Object.keys(c);
+    if (keys.length > 40) delete c[keys];
+    localStorage.setItem(k, JSON.stringify(c));
+  } catch(e) {}
+}
+function loadRingCache(q) {
+  try {
+    const c = JSON.parse(localStorage.getItem("ZM_RING_CACHE") || "{}");
+    return c[q.toLowerCase()] ? c[q.toLowerCase()].items : null;
+  } catch(e) { return null; }
+}
+function dedupeAndRank(items, q) {
+  const seen = new Set(), ql = q.toLowerCase(), out = [];
+  items.forEach(it => {
+    const key = (it.title || "").toLowerCase().trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    let score = it.featured ? 100 : 10;
+    if (key.includes(ql)) score += 30;
+    if (it.cite && it.cite.includes("zai.local")) score += 25;
+    if (it.cite && it.cite.includes("Live News")) score += 15;
+    out.push({ ...it, _score: score });
+  });
+  return out.sort((a, b) => b._score - a._score);
+}
+
 function renderResults(q,ms){
   const st=document.getElementById("stats-line");st.style.display="block";st.textContent=`${allItems.length} federated results (${(ms/1000).toFixed(2)}s)`;
   const box=document.getElementById("results-area");
@@ -288,5 +332,87 @@ function renderResults(q,ms){
 }
 (function(){const dk=document.getElementById("dock");let drag=false,ox=0,oy=0;dk.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;const r=dk.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;dk.setPointerCapture(e.pointerId)});dk.addEventListener("pointermove",e=>{if(!drag)return;dk.style.right="auto";dk.style.bottom="auto";dk.style.left=Math.max(6,Math.min(window.innerWidth-dk.offsetWidth-6,e.clientX-ox))+"px";dk.style.top=Math.max(6,Math.min(window.innerHeight-dk.offsetHeight-6,e.clientY-oy))+"px"});dk.addEventListener("pointerup",()=>{drag=false});if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
 </script>
+<footer style="max-width:780px;margin:36px auto 10px;padding:14px;border-top:1px solid #E2E8F0;text-align:center;font-size:.76rem;color:#64748B">ZorMelo SearchEngine • North Tongu, Ghana (Africa/Accra) • 0ms Offline Ring-Buffer + 9 Live Research & News Databases</footer>
+</body>
+</html>
+function computeInstant(raw){
+  const s=raw.trim().toLowerCase(),fx={ghs_usd:0.064,usd_ghs:15.6,ghs_eur:0.059,eur_ghs:16.9,ghs_gbp:0.050,gbp_ghs:19.8};
+  const m=s.match(/^([\d.]+)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)\s*(?:to|in)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)$/);
+  if(m){const v=parseFloat(m[1]),a=m[2],b=m[3];let r=fx[a+"_"+b]?(v*fx[a+"_"+b]).toFixed(2)+" "+b.toUpperCase():a==="km"&&b==="mi"?(v*0.621371).toFixed(3)+" mi":a==="mi"&&b==="km"?(v*1.60934).toFixed(3)+" km":null;if(r)return{cat:"local",featured:true,cite:"U(Ai) 0ms FX & Unit Engine",title:`${v} ${a.toUpperCase()} = ${r}`,body:"Computed on-device in 0ms."}}
+  if(/^[0-9+\-*/().\s^%]+$/.test(s)&&/[0-9]/.test(s)){try{const a=Function('"use strict";return('+s.replace(/\^/g,"**")+')')();if(typeof a==="number"&&isFinite(a))return{cat:"local",featured:true,cite:"U(Ai) 0ms Math Engine",title:`= ${Number(a.toFixed(8))}`,body:`${raw} = ${Number(a.toFixed(8))}`}}catch(e){}}
+  return null;
+}
+async function doSearch(){
+  const raw=document.getElementById("q").value.trim();if(!raw)return;
+  document.getElementById("main-shell").className="results-mode";const t0=performance.now(),list=[];liveImages=[];
+  const inst=computeInstant(raw);if(inst)list.push(inst);
+  const words=raw.toLowerCase().split(/\s+/);
+  [...customKB,...BASE_KB].forEach(k=>{if(words.some(w=>w.length>1&&(k.title+" "+k.tags+" "+k.body).toLowerCase().includes(w)))list.push({...k})});
+  allItems=list;renderResults(raw,0);
+  if(raw.toLowerCase().includes("weather")){try{const acc=raw.toLowerCase().includes("accra"),wr=await fetch(`https://open-meteo.com{acc?5.6037:6.0833}&longitude=${acc?-0.1870:0.4333}&current_weather=true`);if(wr.ok){const wd=await wr.json();if(wd&&wd.current_weather)list.unshift}}catch(e){}}
+  const qE=encodeURIComponent(raw.replace(/^weather in\s+/i,""));
+  const [rOA,rPM,rCR,rWK,rWD,rIM]=await Promise.all([
+    fetch("https://api.openalex"+".org/works?search="+qE+"&per-page=5").catch(()=>null),
+    fetch("https://ebi.ac"+".uk/europepmc/webservices/rest/search?query="+qE+"&format=json&pageSize=4").catch(()=>null),
+    fetch("https://api.crossref"+".org/works?query="+qE+"&rows=4").catch(()=>null),
+    fetch("https://en.wikipedia"+".org/api/rest_v1/page/summary/"+qE).catch(()=>null),
+    fetch("https://www.wikidata"+".org/w/api.php?action=wbsearchentities&search="+qE+"&language=en&limit=4&format=json&origin=*").catch(()=>null),
+    fetch("https://commons.wikimedia"+".org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+"+qE+"&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*").catch(()=>null)
+  ]);
+  if(rWK&&rWK.ok){try{const d=await rWK.json();if(d&&d.extract)list.unshift({cat:"web",featured:!list.some(x=>x.featured),cite:"Wikipedia Encyclopedia",title:d.title,body:d.extract,url:d.content_urls&&d.content_urls.desktop?d.content_urls.desktop.page:""})}catch(e){}}
+  if(rOA&&rOA.ok){try{const d=await rOA.json();((d&&d.results)||[]).forEach(w=>{list.push({cat:"research",cite:`OpenAlex • ${w.publication_year||""} • Citations: ${w.cited_by_count||0}`,title:w.title||"Research Work",body:w.doi||"OpenAlex Scholarly Graph",url:(w.open_access&&w.open_access.oa_url)||w.doi||""})})}catch(e){}}
+  if(rPM&&rPM.ok){try{const d=await rPM.json();((d&&d.resultList&&d.resultList.result)||[]).forEach(h=>{list.push})}catch(e){}}
+  if(rCR&&rCR.ok){try{const d=await rCR.json();((d&&d.message&&d.message.items)||[]).forEach(it=>{list.push({cat:"research",cite:"Crossref DOI",title:Array.isArray(it.title)?it.title[0]:(it.title||"Paper"),body:"DOI: "+(it.DOI||""),url:it.URL||""})})}catch(e){}}
+  if(rWD&&rWD.ok){try{const d=await rWD.json();((d&&d.search)||[]).forEach(e=>{if(e.description)list.push({cat:"web",cite:"Wikidata • "+e.id,title:(e.label||raw)+" — "+e.description,body:"Wikidata Knowledge Graph",url:"https://www.wikidata"+".org/wiki/"+e.id})})}catch(e){}}
+  if(rIM&&rIM.ok){try{const d=await rIM.json();Object.values((d&&d.query&&d.query.pages)||{}).forEach(pg=>{if(pg.imageinfo&&pg.imageinfo[0])liveImages.push({title:pg.title.replace(/^File:/,""),thumb:pg.imageinfo[0].thumburl,full:pg.imageinfo[0].url})})}catch(e){}}
+  const ms=Math.round(performance.now()-t0);document.getElementById("gate-pill").textContent=`9 DBs • ${ms}ms`;
+  list.push;
+  list.push;
+  const cached = list.length <= 2 ? loadRingCache(raw) : null; allItems = dedupeAndRank(cached || list, raw); if (allItems.length > 2) saveRingCache(raw, allItems); renderResults(raw, ms);
+}
+function filterTab(t,el){activeTab=t;document.querySelectorAll(".gtab").forEach(b=>b.classList.remove("active"));el.classList.add("active");renderResults(document.getElementById("q").value.trim(),0)}
+
+function saveRingCache(q, items) {
+  try {
+    const k = "ZM_RING_CACHE";
+    const c = JSON.parse(localStorage.getItem(k) || "{}");
+    c[q.toLowerCase()] = { ts: Date.now(), items: items.slice(0, 12) };
+    const keys = Object.keys(c);
+    if (keys.length > 40) delete c[keys];
+    localStorage.setItem(k, JSON.stringify(c));
+  } catch(e) {}
+}
+function loadRingCache(q) {
+  try {
+    const c = JSON.parse(localStorage.getItem("ZM_RING_CACHE") || "{}");
+    return c[q.toLowerCase()] ? c[q.toLowerCase()].items : null;
+  } catch(e) { return null; }
+}
+function dedupeAndRank(items, q) {
+  const seen = new Set(), ql = q.toLowerCase(), out = [];
+  items.forEach(it => {
+    const key = (it.title || "").toLowerCase().trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    let score = it.featured ? 100 : 10;
+    if (key.includes(ql)) score += 30;
+    if (it.cite && it.cite.includes("zai.local")) score += 25;
+    if (it.cite && it.cite.includes("Live News")) score += 15;
+    out.push({ ...it, _score: score });
+  });
+  return out.sort((a, b) => b._score - a._score);
+}
+
+function renderResults(q,ms){
+  const st=document.getElementById("stats-line");st.style.display="block";st.textContent=`${allItems.length} federated results (${(ms/1000).toFixed(2)}s)`;
+  const box=document.getElementById("results-area");
+  if(activeTab==="images"){box.innerHTML=liveImages.length?`<div class="img-grid">${liveImages.map(im=>`<a class="img-card" href="${im.full}" target="_blank" rel="noopener" style="text-decoration:none"><img src="${im.thumb}"><div style="padding:6px;font-size:.72rem;color:#D0D4DC">${im.title}</div></a>`).join("")}</div>`:`<div class="answer-box">No images found.</div>`;return}
+  let imgs=(activeTab==="all"&&liveImages.length)?`<div class="img-grid" style="margin-bottom:14px">${liveImages.slice(0,4).map(im=>`<a class="img-card" href="${im.full}" target="_blank" rel="noopener" style="text-decoration:none"><img src="${im.thumb}"><div style="padding:6px;font-size:.72rem;color:#D0D4DC">${im.title}</div></a>`).join("")}</div>`:"";
+  const list=activeTab==="all"?allItems:allItems.filter(x=>x.cat===activeTab);
+  box.innerHTML=imgs+list.map(i=>i.featured?`<div class="answer-box"><div class="g-cite">${i.cite}</div><div style="font-size:1.22rem;font-weight:700;color:var(--gl);margin:4px 0">${i.title}</div><div class="g-snip">${i.body}</div>${i.url?`<a href="${i.url}" target="_blank" rel="noopener" class="g-title" style="font-size:.85rem;margin-top:6px">Open Source ↗</a>`:""}</div>`:`<div class="g-res"><div class="g-cite">${i.cite}</div><a class="g-title" ${i.url?`href="${i.url}" target="_blank" rel="noopener"`:`onclick="quickSearch('${i.title.replace(/'/g,"")}')"`}>${i.title}</a><div class="g-snip">${i.body}</div></div>`).join("");
+}
+(function(){const dk=document.getElementById("dock");let drag=false,ox=0,oy=0;dk.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;const r=dk.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;dk.setPointerCapture(e.pointerId)});dk.addEventListener("pointermove",e=>{if(!drag)return;dk.style.right="auto";dk.style.bottom="auto";dk.style.left=Math.max(6,Math.min(window.innerWidth-dk.offsetWidth-6,e.clientX-ox))+"px";dk.style.top=Math.max(6,Math.min(window.innerHeight-dk.offsetHeight-6,e.clientY-oy))+"px"});dk.addEventListener("pointerup",()=>{drag=false});if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
+</script>
+<footer style="max-width:780px;margin:36px auto 10px;padding:14px;border-top:1px solid #E2E8F0;text-align:center;font-size:.76rem;color:#64748B">ZorMelo SearchEngine • North Tongu, Ghana (Africa/Accra) • 0ms Offline Ring-Buffer + 9 Live Research & News Databases</footer>
 </body>
 </html>
