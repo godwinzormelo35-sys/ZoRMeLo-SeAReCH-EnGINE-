@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="theme-color" content="#D4AF37"><title>ZAi SEARCH — Universal Engine</title><link rel="manifest" href="./manifest.json">
+<style>
+:root{--bg:#F8FAFC;--card:#FFFFFF;--b1:#E2E8F0;--b2:#2563EB;--gold:#1D4ED8;--gl:#0F172A;--grad:linear-gradient(135deg,#1D4ED8,#059669);--link:#1A0DAB;--txt:#0F172A;--mut:#475569;--ok:#059669;--cyan:#0284C7}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#F8FAFC;color:var(--txt);min-height:100vh;padding-bottom:95px}
+.gold{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:.8rem;color:var(--mut);flex-wrap:wrap;gap:8px}
+.pill{padding:5px 11px;border-radius:999px;border:1px solid var(--b1);background:rgba(212,175,55,.08);color:var(--gl);font-size:.74rem;font-weight:700;cursor:pointer;text-decoration:none}
+#main-shell.home-mode{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72vh;padding:0 16px;text-align:center}
+#main-shell.results-mode{max-width:780px;margin:0 auto;padding:6px 14px}
+#main-shell.results-mode .hero-sub,#main-shell.results-mode .hero-btns,#main-shell.results-mode .domains-box{display:none!important}
+#main-shell.results-mode .brand-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+#main-shell.results-mode .logo{font-size:1.5rem!important;margin:0!important}
+.logo{font-size:2.7rem;font-weight:900;margin-bottom:6px;cursor:pointer}
+.search-wrap{position:relative;width:100%;max-width:600px;margin:0 auto}
+.search-bar{display:flex;align-items:center;background:#FFFFFF;box-shadow:0 2px 10px rgba(15,23,42,.08);border:1.5px solid #3C4043;border-radius:26px;padding:8px 14px;gap:10px}
+.search-bar:focus-within{border-color:var(--gold)}
+input{flex:1;background:transparent!important;border:none;color:#0F172A!important;-webkit-text-fill-color:#0F172A!important;caret-color:#D4AF37!important;font-size:16px!important;outline:none;min-width:0}
+.hero-btns,.domains-box{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;max-width:640px}
+.g-btn{background:#FFFFFF;border:1px solid #CBD5E1;color:#1E293B;padding:9px 14px;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer}
+.dom-chip{background:rgba(255,255,255,.03);border:1px solid var(--b1);color:#1E293B;padding:6px 11px;border-radius:999px;font-size:.74rem;cursor:pointer}
+#tabs-bar{display:none;gap:14px;border-bottom:1px solid #28292E;margin:10px 0 12px;overflow-x:auto}
+#main-shell.results-mode #tabs-bar{display:flex}
+.gtab{background:none;border:none;border-bottom:3px solid transparent;color:var(--mut);padding:8px 4px;font-size:.84rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.gtab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.answer-box{background:var(--card);border:1px solid var(--b2);border-radius:14px;padding:15px;margin-bottom:15px;text-align:left}
+.g-res{margin-bottom:16px;text-align:left;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.g-cite{font-size:.75rem;color:var(--ok);margin-bottom:3px;font-family:monospace}
+.g-title{font-size:1.06rem;color:var(--link);text-decoration:none;font-weight:600;display:block;margin-bottom:4px;cursor:pointer}
+.g-snip{font-size:.88rem;line-height:1.5;color:#334155}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:8px}
+.img-card{background:#121218;border:1px solid var(--b1);border-radius:12px;overflow:hidden;text-align:left}
+.img-card img{width:100%;height:120px;object-fit:cover;display:block}
+#uzai-hud{max-width:780px;margin:0 auto 10px;padding:10px 14px;background:#EFF6FF;border:1px solid var(--b2);border-radius:12px;font-family:monospace;font-size:.73rem;color:var(--cyan)}
+#dock{position:fixed;bottom:14px;right:14px;z-index:90;background:rgba(255,255,255,.97);box-shadow:0 8px 24px rgba(15,23,42,.15);border:1px solid var(--b2);border-radius:999px;padding:6px 11px;display:flex;align-items:center;gap:7px;touch-action:none;cursor:grab}
+body:has(input:focus) #dock{display:none!important}
+</style>
+<script src="https://cloudflare.com"></script>
+</head>
+<body>
+<div class="topbar">
+  <div style="display:flex;gap:8px;align-items:center">
+    <strong class="gold" style="cursor:pointer" onclick="goHome()">U(Ai) SEARCH</strong>
+    <a class="pill" href="https://github.io" target="_blank" rel="noopener">✦ Open IZORAi</a>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center">
+    <button class="pill" onclick="teachZAi()">+ Teach ZAi</button>
+    <span id="gate-pill" class="pill" onclick="toggleHud()">9 Research DBs • γ=0.99</span>
+  </div>
+</div>
+<div id="uzai-hud" style="display:none"><div style="color:var(--gl);margin-bottom:4px"><strong>UZAI FEDERATED RESEARCH & TELEMETRY HUD</strong></div><div id="hud-eq">OpenAlex • PubMed • Crossref • Wikidata • Wikipedia • Commons • 0ms Local</div></div>
+<div id="iso-keybar" style="display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;max-width:780px;margin:0 auto;scrollbar-width:none">
+  <button class="pill" onclick="quickSearch('iso 8601')">🕒 ISO 8601</button>
+  <button class="pill" onclick="quickSearch('500 GHS to USD')">💱 ISO 4217</button>
+  <button class="pill" onclick="quickSearch('iso 3166')">🌍 ISO 3166</button>
+  <button class="pill" onclick="quickSearch('iso 639')">🗣️ ISO 639</button>
+  <button class="pill" onclick="quickSearch('37 c to k')">📏 ISO 80000</button>
+    <button class="pill" id="order-btn" onclick="cycleOrder()">⇅ Order: Default</button>
+  <button class="pill" id="align-btn" onclick="toggleAutoAlign()">⊞ Align: Auto</button>
+  <button class="pill" onclick="clearCustomFiles()">🗑️ Clear DB</button>
+    <input type="file" id="pdf-word-input" accept="application/pdf,.pdf" style="display:none" onchange="convertPdfToWord(this)" />
+  <button class="pill" onclick="document.getElementById('pdf-word-input').click()">📄 PDF → Word</button>
+  <button class="pill" onclick="toggleDarkTheme()">🌓 Theme</button>
+</div>
+<div id="main-shell" class="home-mode">
+  <div class="brand-row" style="width:100%">
+    <div class="logo gold" onclick="goHome()">Zor<span style="color:#059669;-webkit-text-fill-color:#059669">Melo</span></div>
+    <div class="search-wrap"><div class="search-bar"><span>🔍</span><input id="q" type="text" placeholder="Search 440M+ papers, web, weather, GHS, math..." onkeydown="if(event.key==='Enter')doSearch()" /><button style="background:none;border:none;color:var(--gl);cursor:pointer" onclick="document.getElementById('q').value=''">✕</button></div></div>
+  </div>
+  <p class="hero-sub" style="color:var(--mut);font-size:.81rem;margin-top:8px">For Everything, For Everyone, For Everywhere • 9 Linked Research DBs + 0ms Local</p>
+  <div class="hero-btns">
+    <button class="g-btn" onclick="doSearch()">🔬 Search All Research & Web</button>
+    <button class="g-btn" onclick="quickSearch('weather in North Tongu')">⛅ Ghana Weather</button>
+    <button class="g-btn" onclick="quickSearch('Ghana news')">📰 Live News</button>
+    <button class="g-btn" onclick="document.getElementById('pdf-word-input').click()">📄 PDF → Word</button>
+    <button class="g-btn" onclick="quickSearch('500 GHS to USD')">₵500 → USD</button>
+  </div>
+  <div class="domains-box" id="domain-pills"></div>
+  <div id="tabs-bar">
+    <button class="gtab active" onclick="filterTab('all',this)">All</button>
+    <button class="gtab" onclick="filterTab('news',this)">📰 News</button>
+    <button class="gtab" onclick="filterTab('research',this)">📚 Research</button>
+    <button class="gtab" onclick="filterTab('medical',this)">🩺 Medical</button>
+    <button class="gtab" onclick="filterTab('images',this)">🖼️ Images</button>
+    <button class="gtab" onclick="filterTab('web',this)">🌍 Web & Wiki</button>
+    <button class="gtab" onclick="filterTab('local',this)">⚡ 0ms DB</button>
+  </div>
+  <div id="stats-line" style="display:none;text-align:left;font-size:.76rem;color:var(--mut);margin-bottom:12px"></div>
+  <div id="results-area" style="width:100%"></div>
+</div>
+<div id="dock"><span style="color:var(--gold);font-weight:800">⠿</span><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="goHome()">Home</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="document.getElementById('q').focus()">🔍</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="teachZAi()">+Fact</button><button class="g-btn" style="padding:5px 10px;font-size:.74rem;border-radius:999px" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button></div>
+<script>
+const DOMAINS=["All Sciences","Artificial Intelligence","Medicine & Health","Agriculture","Energy & Solar","Law & Policy","Money & Trade","Cyber Security","Space","Weather","Ghana & Volta"];
+const BASE_KB=[
+  {cat:"local",cite:"zai.local › science › assaycut",title:"Zormelo Assaycut Formula",tags:"zormelo assaycut formula dilution volume stock",
+   def:"A laboratory dilution equation used to calculate the exact stock liquid volume needed to prepare a lower-concentration solution.",
+   exp:"When diluting a concentrated stock reagent into a working solution, total solute mass remains conserved before and after adding solvent.",
+   form:"V1 = (C2 × V2) / C1",
+   apps:"Medical laboratories, chemical assay preparation, pharmaceutical dosing, and agricultural nutrient mixing.",
+   meth:"1. Measure stock concentration (C1). 2. Set target concentration (C2) and final volume (V2). 3. Compute V1 and top up with solvent to V2.",
+   inv:"Godwin Zormelo",yr:"2025",
+   imp:"Eliminates reagent waste and calculation errors in resource-constrained clinical and educational laboratories.",
+   body:"V1 = (C2 × V2) / C1 — Exact stock volume calculation for zero-waste dilution."},
+  {cat:"local",cite:"zai.local › physics › allotey",title:"Allotey Constant & Formalism",tags:"allotey constant physics ghana x-ray",
+   def:"A mathematical physics formalism describing electron-hole scattering resonances in soft X-ray spectroscopy of condensed matter.",
+   exp:"Explains anomalous absorption and emission edges observed when inner-shell electrons are excited in metals and semiconductors.",
+   form:"I(ω) ∝ |M|^2 · ρ(ω) · [1 + α_Allotey / (ω - ω_0)]",
+   apps:"Materials science, synchrotron X-ray spectroscopy, semiconductor analysis, and solid-state physics.",
+   meth:"Combines many-body quantum scattering theory with soft X-ray photon emission spectra modeling.",
+   inv:"Prof. Francis Kofi Ampenyin Allotey",yr:"1967",
+   imp:"Established a foundational analytical tool in condensed-matter spectroscopy and elevated African theoretical physics globally.",
+   body:"Developed by Ghanaian mathematical physicist Prof. Francis Allotey for soft X-ray spectroscopy."}
+];
+let customKB=[];try{customKB=JSON.parse(localStorage.getItem("ZAI_CUSTOM_KB")||"[]")}catch(e){}
+let activeTab="all",allItems=[],liveImages=[];
+document.getElementById("domain-pills").innerHTML=DOMAINS.map(d=>`<button class="dom-chip" onclick="quickSearch('${d}')">${d}</button>`).join("");
+
+
+let sortMode = "default", gridAlign = false;
+function cycleOrder(){
+  const modes = ["default", "az", "source"];
+  sortMode = modes[(modes.indexOf(sortMode) + 1) % modes.length];
+  document.getElementById("order-btn").textContent = "⇅ Order: " + sortMode.toUpperCase();
+  renderResults(document.getElementById("q").value.trim(), 0);
+}
+function toggleAutoAlign(){
+  gridAlign = !gridAlign;
+  document.getElementById("align-btn").textContent = gridAlign ? "⊞ Align: Grid" : "⊞ Align: List";
+  const area = document.getElementById("results-area");
+  if (area) {
+    area.style.display = gridAlign ? "grid" : "block";
+    area.style.gridTemplateColumns = gridAlign ? "repeat(auto-fit, minmax(290px, 1fr))" : "";
+    area.style.gap = gridAlign ? "12px" : "";
+  }
+}
+function deleteCustomItem(title){
+  customKB = customKB.filter(x => x.title !== title);
+  localStorage.setItem("ZAI_CUSTOM_KB", JSON.stringify(customKB));
+  allItems = allItems.filter(x => x.title !== title);
+  renderResults(document.getElementById("q").value.trim(), 0);
+}
+function clearCustomFiles(){
+  if (!customKB.length) return alert("No custom saved files to delete.");
+  if (confirm("Delete all " + customKB.length + " custom saved ZAi files?")) {
+    customKB = [];
+    localStorage.removeItem("ZAI_CUSTOM_KB");
+    doSearch();
+  }
+}
+
+let darkOn = false;
+function toggleDarkTheme(){
+  darkOn = !darkOn;
+  document.body.style.background = darkOn ? "#0B0B0F" : "#F8FAFC";
+  document.body.style.color = darkOn ? "#F8FAFC" : "#0F172A";
+  document.querySelectorAll(".answer-box,.search-bar,.g-btn,.dom-chip").forEach(el=>{
+    el.style.background = darkOn ? "#16161E" : "#FFFFFF";
+    el.style.color = darkOn ? "#F8FAFC" : "#0F172A";
+  });
+}
+document.addEventListener("keydown", e => {
+  const qEl = document.getElementById("q");
+  if (e.key === "/" && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+  else if (e.key === "Escape") { goHome(); } else if (e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); toggleAutoAlign(); } else if (e.altKey && e.key.toLowerCase() === "o") { e.preventDefault(); cycleOrder(); }
+  else if (e.altKey && e.key.toLowerCase() === "l") { e.preventDefault(); if (typeof speakDossier === "function") speakDossier(); }
+  else if (e.altKey && e.key.toLowerCase() === "c") { e.preventDefault(); if (typeof copyDossier === "function") copyDossier(); }
+  else if (e.altKey && ["1","2","3","4","5","6"].includes(e.key)) {
+    const tabs = document.querySelectorAll(".gtab");
+    const idx = parseInt(e.key, 10) - 1;
+    if (tabs[idx]) tabs[idx].click();
+  }
+});
+
+function toggleHud(){const h=document.getElementById("uzai-hud");h.style.display=h.style.display==="none"?"block":"none"}
+function goHome(){document.getElementById("main-shell").className="home-mode";document.getElementById("results-area").innerHTML="";document.getElementById("stats-line").style.display="none";document.getElementById("q").value=""}
+function quickSearch(t){document.getElementById("q").value=t;doSearch()}
+function teachZAi(){const t=prompt("Teach ZAi (0ms Memory) — Topic:");if(!t)return;const b=prompt("Answer / Formula:");if(!b)return;customKB.unshift({cat:"local",cite:"zai.memory › 0ms",title:t.trim(),tags:t.toLowerCase()+" "+b.toLowerCase(),body:b.trim()});localStorage.setItem("ZAI_CUSTOM_KB",JSON.stringify(customKB));quickSearch(t.trim())}
+function computeInstant(raw){
+  const s=raw.trim().toLowerCase(),fx={ghs_usd:0.064,usd_ghs:15.6,ghs_eur:0.059,eur_ghs:16.9,ghs_gbp:0.050,gbp_ghs:19.8};
+  const m=s.match(/^([\d.]+)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)\s*(?:to|in)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)$/);
+  if(m){const v=parseFloat(m[1]),a=m[2],b=m[3];let r=fx[a+"_"+b]?(v*fx[a+"_"+b]).toFixed(2)+" "+b.toUpperCase():a==="km"&&b==="mi"?(v*0.621371).toFixed(3)+" mi":a==="mi"&&b==="km"?(v*1.60934).toFixed(3)+" km":null;if(r)return{cat:"local",featured:true,cite:"U(Ai) 0ms FX & Unit Engine",title:`${v} ${a.toUpperCase()} = ${r}`,body:"Computed on-device in 0ms."}}
+  if(/^[0-9+\-*/().\s^%]+$/.test(s)&&/[0-9]/.test(s)){try{const a=Function('"use strict";return('+s.replace(/\^/g,"**")+')')();if(typeof a==="number"&&isFinite(a))return{cat:"local",featured:true,cite:"U(Ai) 0ms Math Engine",title:`= ${Number(a.toFixed(8))}`,body:`${raw} = ${Number(a.toFixed(8))}`}}catch(e){}}
+  return null;
+}
+async function doSearch(){
+  const raw=document.getElementById("q").value.trim();if(!raw)return;
+  document.getElementById("main-shell").className="results-mode";const t0=performance.now(),list=[];liveImages=[];
+  const inst=computeInstant(raw);if(inst)list.push(inst);
+  const words=raw.toLowerCase().split(/\s+/);
+  [...customKB,...BASE_KB].forEach(k=>{if(words.some(w=>w.length>1&&(k.title+" "+k.tags+" "+k.body).toLowerCase().includes(w)))list.push({...k})});
+  allItems=list;renderResults(raw,0);
+  if(raw.toLowerCase().includes("weather")){try{const acc=raw.toLowerCase().includes("accra"),wr=await fetch(`https://open-meteo.com{acc?5.6037:6.0833}&longitude=${acc?-0.1870:0.4333}&current_weather=true`);if(wr.ok){const wd=await wr.json();if(wd&&wd.current_weather)list.unshift}}catch(e){}}
+  const qE=encodeURIComponent(raw.replace(/^weather in\s+/i,""));
+  const [rOA,rPM,rCR,rWK,rWD,rIM]=await Promise.all([
+    fetch("https://api.openalex"+".org/works?search="+qE+"&per-page=5").catch(()=>null),
+    fetch("https://ebi.ac"+".uk/europepmc/webservices/rest/search?query="+qE+"&format=json&pageSize=4").catch(()=>null),
+    fetch("https://api.crossref"+".org/works?query="+qE+"&rows=4").catch(()=>null),
+    fetch("https://en.wikipedia"+".org/api/rest_v1/page/summary/"+qE).catch(()=>null),
+    fetch("https://www.wikidata"+".org/w/api.php?action=wbsearchentities&search="+qE+"&language=en&limit=4&format=json&origin=*").catch(()=>null),
+    fetch("https://commons.wikimedia"+".org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+"+qE+"&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*").catch(()=>null)
+  ]);
+  if(rWK&&rWK.ok){try{const d=await rWK.json();if(d&&d.extract)list.unshift({cat:"web",featured:!list.some(x=>x.featured),cite:"Wikipedia Encyclopedia",title:d.title,body:d.extract,url:d.content_urls&&d.content_urls.desktop?d.content_urls.desktop.page:""})}catch(e){}}
+  if(rOA&&rOA.ok){try{const d=await rOA.json();((d&&d.results)||[]).forEach(w=>{list.push({cat:"research",cite:`OpenAlex • ${w.publication_year||""} • Citations: ${w.cited_by_count||0}`,title:w.title||"Research Work",body:w.doi||"OpenAlex Scholarly Graph",url:(w.open_access&&w.open_access.oa_url)||w.doi||""})})}catch(e){}}
+  if(rPM&&rPM.ok){try{const d=await rPM.json();((d&&d.resultList&&d.resultList.result)||[]).forEach(h=>{list.push})}catch(e){}}
+  if(rCR&&rCR.ok){try{const d=await rCR.json();((d&&d.message&&d.message.items)||[]).forEach(it=>{list.push({cat:"research",cite:"Crossref DOI",title:Array.isArray(it.title)?it.title[0]:(it.title||"Paper"),body:"DOI: "+(it.DOI||""),url:it.URL||""})})}catch(e){}}
+  if(rWD&&rWD.ok){try{const d=await rWD.json();((d&&d.search)||[]).forEach(e=>{if(e.description)list.push({cat:"web",cite:"Wikidata • "+e.id,title:(e.label||raw)+" — "+e.description,body:"Wikidata Knowledge Graph",url:"https://www.wikidata"+".org/wiki/"+e.id})})}catch(e){}}
+  if(rIM&&rIM.ok){try{const d=await rIM.json();Object.values((d&&d.query&&d.query.pages)||{}).forEach(pg=>{if(pg.imageinfo&&pg.imageinfo[0])liveImages.push({title:pg.title.replace(/^File:/,""),thumb:pg.imageinfo[0].thumburl,full:pg.imageinfo[0].url})})}catch(e){}}
+  
+  try {
+    const rNW = await fetch("https://api.gdeltproject" + ".org/api/v2/doc/doc?query=" + qE + "&mode=artlist&maxrecords=6&format=json");
+    if (rNW.ok) {
+      const nd = await rNW.json();
+      ((nd && nd.articles) || []).forEach(a => {
+        list.push({ cat:"news", cite:"📰 Live News • " + (a.domain || "Global Wire") + " • " + (a.seendate || "").slice(0,8), title:a.title || "Breaking News", body:"Real-time global & regional news coverage via GDELT Live Feed.", url:a.url || "" });
+      });
+    }
+  } catch(e){}
+
+  const ms=Math.round(performance.now()-t0);document.getElementById("gate-pill").textContent=`9 DBs • ${ms}ms`;
+  list.push;
+  list.push;
+  allItems=list;renderResults(raw,ms);
+}
+function filterTab(t,el){activeTab=t;document.querySelectorAll(".gtab").forEach(b=>b.classList.remove("active"));el.classList.add("active");renderResults(document.getElementById("q").value.trim(),0)}
+
+
+function speakDossier() {
+  const el = document.getElementById("dossier-card");
+  if (!el || !window.speechSynthesis) return alert("Audio read-aloud ready on mobile Chrome.");
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(el.innerText.replace("🔊 Listen", "").replace("📋 Copy", ""));
+  u.rate = 0.98;
+  window.speechSynthesis.speak(u);
+}
+function copyDossier() {
+  const el = document.getElementById("dossier-card");
+  if (!el) return;
+  const txt = el.innerText.replace("🔊 Listen", "").replace("📋 Copy", "").trim();
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  alert("8-Point ZorMelo Dossier copied!");
+}
+
+function buildStructuredDossier(raw, items) {
+  const localHit = items.find(x => x.def && x.form);
+  const wikiHit = items.find(x => x.cite === "Wikipedia Encyclopedia");
+  const paperHit = items.find(x => x.cat === "research" || x.cat === "medical");
+  if (!localHit && !wikiHit && !paperHit) return "";
+  const d = localHit || {};
+  const text = (wikiHit && wikiHit.body) || d.body || "";
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const yrMatch = text.match(/\b(1[6-9]\d{2}|20[0-2]\d)\b/);
+  const invMatch = text.match(/(?:invented|discovered|developed|created|formulated|founded)\s+by\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})/);
+  const formMatch = text.match(/([A-Za-z0-9_]+\s*=\s*[^.,;()]{3,35})/);
+  const defTxt = d.def || sentences || ("Core concept and framework of " + raw + ".");
+  const expTxt = d.exp || sentences.slice(1, 3).join(" ") || ("Synthesized across live encyclopedic and scholarly records for " + raw + ".");
+  const formTxt = d.form || (formMatch ? formMatch : "Domain-specific model / empirical relationship (see cited papers)");
+  const appsTxt = d.apps || ("Applied across research, industry, education, and real-world systems related to " + raw + ".");
+  const methTxt = d.meth || (paperHit ? ("Empirical & analytical methodologies documented in: " + paperHit.title) : "Systematic observation, mathematical modeling, and experimental validation.");
+  const invTxt = d.inv || (invMatch ? invMatch : "Documented in primary historical & scholarly records");
+  const yrTxt = d.yr || (yrMatch ? yrMatch : "Historical / Modern Era");
+  const impTxt = d.imp || ("Advances scientific understanding, practical innovation, and global knowledge in " + raw + ".");
+  return `<div id="dossier-card" class="answer-box" style="border-left:4px solid var(--gold)"><div style="display:flex;gap:6px;float:right"><button class="pill" onclick="speakDossier()">🔊 Listen</button><button class="pill" onclick="copyDossier()">📋 Copy</button></div>
+    <div class="g-cite">📘 ZORMELO 8-POINT STRUCTURED KNOWLEDGE DOSSIER • ${raw.toUpperCase()}</div>
+    <div style="font-size:1.25rem;font-weight:800;color:var(--gl);margin:4px 0 10px">${d.title || (wikiHit && wikiHit.title) || raw}</div>
+    <div class="g-snip" style="display:grid;gap:7px">
+      <div><strong style="color:var(--gold)">1. Define:</strong> ${defTxt}</div>
+      <div><strong style="color:var(--gold)">2. Explain:</strong> ${expTxt}</div>
+      <div><strong style="color:var(--gold)">3. Formula / Model:</strong> <code style="background:rgba(37,99,235,.08);padding:2px 6px;border-radius:4px;font-family:monospace">${formTxt}</code></div>
+      <div><strong style="color:var(--gold)">4. Practical Applications:</strong> ${appsTxt}</div>
+      <div><strong style="color:var(--gold)">5. Methods:</strong> ${methTxt}</div>
+      <div><strong style="color:var(--gold)">6. Inventor / Originator:</strong> ${invTxt}</div>
+      <div><strong style="color:var(--gold)">7. Year of Invention:</strong> ${yrTxt}</div>
+      <div><strong style="color:var(--gold)">8. Impact:</strong> ${impTxt}</div>
+    </div>
+  </div>`;
+}
+
+function renderResults(q,ms){
+  const st=document.getElementById("stats-line");st.style.display="block";st.textContent=`${allItems.length} federated results (${(ms/1000).toFixed(2)}s)`;
+  const box=document.getElementById("results-area");
+  if(activeTab==="images"){box.innerHTML=liveImages.length?`<div class="img-grid">${liveImages.map(im=>`<a class="img-card" href="${im.full}" target="_blank" rel="noopener" style="text-decoration:none"><img src="${im.thumb}"><div style="padding:6px;font-size:.72rem;color:#334155">${im.title}</div></a>`).join("")}</div>`:`<div class="answer-box">No images found.</div>`;return}
+  let imgs=(activeTab==="all"&&liveImages.length)?`<div class="img-grid" style="margin-bottom:14px">${liveImages.slice(0,4).map(im=>`<a class="img-card" href="${im.full}" target="_blank" rel="noopener" style="text-decoration:none"><img src="${im.thumb}"><div style="padding:6px;font-size:.72rem;color:#334155">${im.title}</div></a>`).join("")}</div>`:"";
+  let list=[...(activeTab==="all"?allItems:allItems.filter(x=>x.cat===activeTab))]; if(sortMode==="az")list.sort((a,b)=>(a.title||"").localeCompare(b.title||"")); else if(sortMode==="source")list.sort((a,b)=>(a.cite||"").localeCompare(b.cite||""));
+  const dossier=activeTab==='all'?buildStructuredDossier(q,allItems):'';box.innerHTML=dossier+imgs+list.map(i=>i.featured?`<div class="answer-box"><div class="g-cite">${i.cite}${i.cite&&i.cite.includes("zai.memory")?` <button class="pill" style="padding:1px 7px;font-size:.68rem;color:#DC2626" onclick="deleteCustomItem('${i.title.replace(/'/g,"")}')">🗑️ Delete</button>`:""}</div><div style="font-size:1.22rem;font-weight:700;color:var(--gl);margin:4px 0">${i.title}</div><div class="g-snip">${i.body}</div>${i.url?`<a href="${i.url}" target="_blank" rel="noopener" class="g-title" style="font-size:.85rem;margin-top:6px">Open Source ↗</a>`:""}</div>`:`<div class="g-res"><div class="g-cite">${i.cite}${i.cite&&i.cite.includes("zai.memory")?` <button class="pill" style="padding:1px 7px;font-size:.68rem;color:#DC2626" onclick="deleteCustomItem('${i.title.replace(/'/g,"")}')">🗑️ Delete</button>`:""}</div><a class="g-title" ${i.url?`href="${i.url}" target="_blank" rel="noopener"`:`onclick="quickSearch('${i.title.replace(/'/g,"")}')"`}>${i.title}</a><div class="g-snip">${i.body}</div></div>`).join("");
+}
+(function(){const dk=document.getElementById("dock");let drag=false,ox=0,oy=0;dk.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;const r=dk.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;dk.setPointerCapture(e.pointerId)});dk.addEventListener("pointermove",e=>{if(!drag)return;dk.style.right="auto";dk.style.bottom="auto";dk.style.left=Math.max(6,Math.min(window.innerWidth-dk.offsetWidth-6,e.clientX-ox))+"px";dk.style.top=Math.max(6,Math.min(window.innerHeight-dk.offsetHeight-6,e.clientY-oy))+"px"});dk.addEventListener("pointerup",()=>{drag=false});if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{})})();
+</script>
+</body>
+</html>
