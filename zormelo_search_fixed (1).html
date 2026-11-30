@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAi SEARCH — Universal Engine</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --border: #e2e8f0;
+  }
+  body.dark {
+    --bg: #0b1120;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; transition: 0.2s; }
+  .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .badge { background: var(--accent); color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  button { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  button.active, button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .search-box { display: flex; gap: 6px; margin-bottom: 10px; }
+  input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+  .gtab { white-space: nowrap; }
+  #stats-line { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: none; }
+  .res-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .res-card.featured { border-left: 4px solid var(--accent); }
+  .res-cite { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+  .res-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .res-body { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .res-link { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .img-strip, .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .img-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; text-decoration: none; color: var(--text); font-size: 11px; }
+  .img-card img { width: 100%; height: 100px; object-fit: cover; display: block; }
+  .img-card div { padding: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer { font-size: 11px; color: var(--muted); text-align: center; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div id="main-shell">
+  <div class="header">
+    <div><strong>U(Ai) SEARCH</strong> • ZorMelo Research & Web</div>
+    <span id="gate-pill" class="badge">9 Research DBs • γ=0.99</span>
+  </div>
+
+  <div class="toolbar">
+    <button onclick="teachPrompt()">+ Teach ZAi</button>
+    <button onclick="quickSearch('Ghana Weather')">⛅ Ghana Weather</button>
+    <button onclick="quickSearch('500 GHS to USD')">₵500 → USD</button>
+    <button onclick="clearCache()">🗑 Clear DB</button>
+    <button onclick="document.body.classList.toggle('dark')">🌓 Theme</button>
+  </div>
+
+  <div class="search-box">
+    <input id="q" type="text" placeholder="Search research, math, FX, weather..." onkeydown="if(event.key==='Enter')doSearch()">
+    <button onclick="document.getElementById('q').value=''">✕</button>
+    <button class="primary" onclick="doSearch()">🔍 Search</button>
+  </div>
+
+  <div class="tabs">
+    <button class="gtab active" onclick="filterTab('all',this)">All</button>
+    <button class="gtab" onclick="filterTab('research',this)">📚 Research</button>
+    <button class="gtab" onclick="filterTab('medical',this)">🩺 Medical</button>
+    <button class="gtab" onclick="filterTab('images',this)">🖼 Images</button>
+    <button class="gtab" onclick="filterTab('web',this)">🌍 Web & Wiki</button>
+    <button class="gtab" onclick="filterTab('local',this)">⚡ 0ms DB</button>
+  </div>
+
+  <div id="stats-line"></div>
+  <div id="results-area"></div>
+  <footer>ZorMelo SearchEngine • North Tongu, Ghana (Africa/Accra) • 0ms Offline Ring-Buffer + 9 Live Research & News Databases</footer>
+</div>
+
+<script>
+const BASE_KB = [
+  { cat: "local", featured: true, cite: "zai.local • North Tongu", title: "ZorMelo Search Engine Active", body: "0ms Offline Ring-Buffer + 9 Federated Research & Web Databases ready.", url: "" }
+];
+let customKB = JSON.parse(localStorage.getItem("ZM_CUSTOM_KB") || "[]");
+let allItems = [];
+let liveImages = [];
+let activeTab = "all";
+
+function quickSearch(text) {
+  document.getElementById("q").value = text;
+  doSearch();
+}
+
+function teachPrompt() {
+  const title = prompt("Knowledge Title:");
+  if (!title) return;
+  const body = prompt("Fact or Answer:");
+  if (!body) return;
+  customKB.unshift({ cat: "local", featured: true, cite: "zai.local • Custom Memory", title, body, url: "" });
+  localStorage.setItem("ZM_CUSTOM_KB", JSON.stringify(customKB));
+  alert("Saved to 0ms Local DB!");
+}
+
+function clearCache() {
+  localStorage.removeItem("ZM_RING_CACHE");
+  alert("Offline Ring-Buffer cleared.");
+}
+
+function computeInstant(raw) {
+  const s = raw.trim().toLowerCase();
+  const fx = { ghs_usd: 0.064, usd_ghs: 15.6, ghs_eur: 0.059, eur_ghs: 16.9, ghs_gbp: 0.050, gbp_ghs: 19.8 };
+  const m = s.match(/^([\d.]+)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)\s*(?:to|in)\s*(ghs|usd|eur|gbp|km|mi|kg|lb)$/);
+  if (m) {
+    const v = parseFloat(m[1]), a = m[2], b = m[3];
+    let r = fx[a + "_" + b] ? (v * fx[a + "_" + b]).toFixed(2) + " " + b.toUpperCase()
+          : a === "km" && b === "mi" ? (v * 0.621371).toFixed(3) + " mi"
+          : a === "mi" && b === "km" ? (v * 1.60934).toFixed(3) + " km"
+          : a === "kg" && b === "lb" ? (v * 2.20462).toFixed(3) + " lb"
+          : a === "lb" && b === "kg" ? (v * 0.453592).toFixed(3) + " kg" : null;
+    if (r) {
+      return { cat: "local", featured: true, cite: "U(Ai) 0ms FX & Unit Engine", title: `${v} ${a.toUpperCase()} = ${r}`, body: "Computed on-device in 0ms." };
+    }
+  }
+  if (/^[0-9+\-*/().\s^%]+$/.test(s) && /[0-9]/.test(s)) {
+    try {
+      const a = Function('"use strict";return(' + s.replace(/\^/g, "**") + ')')();
+      if (typeof a === "number" && isFinite(a)) {
+        return { cat: "local", featured: true, cite: "U(Ai) 0ms Math Engine", title: `= ${Number(a.toFixed(8))}`, body: `${raw} = ${Number(a.toFixed(8))}` };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function doSearch() {
+  const raw = document.getElementById("q").value.trim();
+  if (!raw) return;
+  const t0 = performance.now();
+  const list = [];
+  liveImages = [];
+
+  const inst = computeInstant(raw);
+  if (inst) list.push(inst);
+
+  const words = raw.toLowerCase().split(/\s+/);
+  [...customKB, ...BASE_KB].forEach(k => {
+    if (words.some(w => w.length > 1 && (k.title + " " + k.body).toLowerCase().includes(w))) list.push({ ...k });
+  });
+
+  allItems = list;
+  renderResults(raw, 0);
+
+  if (raw.toLowerCase().includes("weather")) {
+    try {
+      const acc = raw.toLowerCase().includes("accra");
+      const lat = acc ? 5.6037 : 6.0833;
+      const lon = acc ? -0.1870 : 0.4333;
+      const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+      if (wr.ok) {
+        const wd = await wr.json();
+        if (wd && wd.current_weather) {
+          list.unshift({
+            cat: "local", featured: true, cite: "Open-Meteo Live Weather",
+            title: `${acc ? "Accra" : "North Tongu"}, Ghana: ${wd.current_weather.temperature}°C`,
+            body: `Wind Speed: ${wd.current_weather.windspeed} km/h • Live Telemetry`,
+            url: "https://open-meteo.com/"
+          });
+        }
+      }
+    } catch (e) {}
+  }
+
+  const qE = encodeURIComponent(raw.replace(/^weather in\s+/i, ""));
+  const [rOA, rPM, rCR, rWK, rWD, rIM] = await Promise.all([
+    fetch("https://api.openalex.org/works?search=" + qE + "&per-page=5").catch(() => null),
+    fetch("https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=" + qE + "&format=json&pageSize=4").catch(() => null),
+    fetch("https://api.crossref.org/works?query=" + qE + "&rows=4").catch(() => null),
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + qE).catch(() => null),
+    fetch("https://www.wikidata.org/w/api.php?action=wbsearchentities&search=" + qE + "&language=en&limit=4&format=json&origin=*").catch(() => null),
+    fetch("https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+" + qE + "&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*").catch(() => null)
+  ]);
+
+  if (rWK && rWK.ok) {
+    try {
+      const d = await rWK.json();
+      if (d && d.extract) list.unshift({ cat: "web", featured: !list.some(x => x.featured), cite: "Wikipedia Encyclopedia", title: d.title, body: d.extract, url: d.content_urls?.desktop?.page || "" });
+    } catch (e) {}
+  }
+  if (rOA && rOA.ok) {
+    try {
+      const d = await rOA.json();
+      (d?.results || []).forEach(w => list.push({ cat: "research", cite: `OpenAlex • ${w.publication_year || ""} • Citations: ${w.cited_by_count || 0}`, title: w.title || "Research Work", body: w.doi || "OpenAlex Scholarly Graph", url: w.open_access?.oa_url || w.doi || "" }));
+    } catch (e) {}
+  }
+  if (rPM && rPM.ok) {
+    try {
+      const d = await rPM.json();
+      (d?.resultList?.result || []).forEach(h => list.push({ cat: "medical", cite: `PubMed / EuropePMC • ${h.pubYear || ""}`, title: h.title || "Biomedical Article", body: `${h.authorString || "Medical Research"} (${h.journalTitle || "Journal"})`, url: h.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/` : "" }));
+    } catch (e) {}
+  }
+  if (rCR && rCR.ok) {
+    try {
+      const d = await rCR.json();
+      (d?.message?.items || []).forEach(it => list.push({ cat: "research", cite: "Crossref DOI", title: Array.isArray(it.title) ? it.title[0] : (it.title || "Paper"), body: "DOI: " + (it.DOI || ""), url: it.URL || "" }));
+    } catch (e) {}
+  }
+  if (rWD && rWD.ok) {
+    try {
+      const d = await rWD.json();
+      (d?.search || []).forEach(e => { if (e.description) list.push({ cat: "web", cite: "Wikidata • " + e.id, title: (e.label || raw) + " — " + e.description, body: "Wikidata Knowledge Graph", url: "https://www.wikidata.org/wiki/" + e.id }); });
+    } catch (e) {}
+  }
+  if (rIM && rIM.ok) {
+    try {
+      const d = await rIM.json();
+      Object.values(d?.query?.pages || {}).forEach(pg => { if (pg.imageinfo?.[0]) liveImages.push({ title: pg.title.replace(/^File:/, ""), thumb: pg.imageinfo[0].thumburl, full: pg.imageinfo[0].url }); });
+    } catch (e) {}
+  }
+
+  const ms = Math.round(performance.now() - t0);
+  document.getElementById("gate-pill").textContent = `9 DBs • ${ms}ms`;
+  const cached = list.length <= 2 ? loadRingCache(raw) : null;
+  allItems = dedupeAndRank(cached || list, raw);
+  if (allItems.length > 2) saveRingCache(raw, allItems);
+  renderResults(raw, ms);
+}
+
+function filterTab(t, el) {
+  activeTab = t;
+  document.querySelectorAll(".gtab").forEach(b => b.classList.remove("active"));
+  if (el) el.classList.add("active");
+  renderResults(document.getElementById("q").value.trim(), 0);
+}
+
+function saveRingCache(q, items) {
+  try {
+    const k = "ZM_RING_CACHE";
+    const c = JSON.parse(localStorage.getItem(k) || "{}");
+    c[q.toLowerCase()] = { ts: Date.now(), items: items.slice(0, 12) };
+    const keys = Object.keys(c);
+    if (keys.length > 40) delete c[keys[0]];
+    localStorage.setItem(k, JSON.stringify(c));
+  } catch (e) {}
+}
+
+function loadRingCache(q) {
+  try {
+    const c = JSON.parse(localStorage.getItem("ZM_RING_CACHE") || "{}");
+    return c[q.toLowerCase()] ? c[q.toLowerCase()].items : null;
+  } catch (e) { return null; }
+}
+
+function dedupeAndRank(items, q) {
+  const seen = new Set(), ql = q.toLowerCase(), out = [];
+  items.forEach(it => {
+    const key = (it.title || "").toLowerCase().trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    let score = it.featured ? 100 : 10;
+    if (key.includes(ql)) score += 30;
+    if (it.cite && it.cite.includes("zai.local")) score += 25;
+    out.push({ ...it, _score: score });
+  });
+  return out.sort((a, b) => b._score - a._score);
+}
+
+function renderResults(q, ms) {
+  const st = document.getElementById("stats-line");
+  st.style.display = "block";
+  st.textContent = `${allItems.length} federated results (${(ms / 1000).toFixed(2)}s)`;
+  const box = document.getElementById("results-area");
+  if (activeTab === "images") {
+    box.innerHTML = liveImages.length ? `<div class="img-grid">${liveImages.map(im => `<a href="${im.full}" target="_blank" class="img-card"><img src="${im.thumb}"><div>${im.title}</div></a>`).join("")}</div>` : `<div>No images found.</div>`;
+    return;
+  }
+  let imgs = (activeTab === "all" && liveImages.length) ? `<div class="img-strip">${liveImages.slice(0, 4).map(im => `<a href="${im.full}" target="_blank" class="img-card"><img src="${im.thumb}"><div>${im.title}</div></a>`).join("")}</div>` : "";
+  const list = activeTab === "all" ? allItems : allItems.filter(x => x.cat === activeTab);
+  box.innerHTML = imgs + list.map(i => `<div class="res-card ${i.featured ? 'featured' : ''}"><div class="res-cite">${i.cite || ""}</div><div class="res-title">${i.title || ""}</div><div class="res-body">${i.body || ""}</div>${i.url ? `<a href="${i.url}" target="_blank" class="res-link">Open Source ↗</a>` : ""}</div>`).join("");
+}
+</script>
+</body>
+</html>
